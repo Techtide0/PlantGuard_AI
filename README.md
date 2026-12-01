@@ -4,7 +4,7 @@ A simulated chemical reactor with injectable faults, investigated by a team of A
 
 > Decision support and simulation only. PlantGuard never controls equipment. All data and operating limits are synthetic.
 
-**Status:** schemas, simulator and shared physics are in place. Agents, orchestration and UI are not built yet.
+**Status:** schemas, simulator, shared physics and the Monitoring and Engineering agents are in place. The other agents, orchestration and UI are not built yet.
 
 ## Run
 
@@ -19,8 +19,9 @@ npm run dev
 | Folder | Contents |
 |---|---|
 | `src/schemas/` | Zod contracts: readings, alerts, evidence, claims, agent results, incident report |
-| `src/engineering/` | Plant config (synthetic) and pure physics equations |
+| `src/engineering/` | Plant config (synthetic), physics equations, design-point values, window statistics |
 | `src/simulation/` | Jacketed CSTR, fault scenarios, seeded sensor noise |
+| `src/agents/` | Monitoring (alerts against normal bands) and Engineering (heat balance and plant state), both code only |
 
 ## Model
 

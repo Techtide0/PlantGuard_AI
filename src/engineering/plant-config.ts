@@ -42,6 +42,30 @@ export const PLANT_CONFIG = {
     feedFlowLMin: { low: 80, high: 100 },
     coolantFlowLMin: { low: 70, high: 90 },
   },
+  /** Synthetic settings for how the code-only agents read the data. */
+  analysis: {
+    /** Samples averaged to give a "current" value. */
+    currentSamples: 6,
+    /** Samples used to fit a trend. */
+    trendSamples: 12,
+    /** A trend slower than this (units per minute) counts as steady. */
+    steadyPerMin: {
+      reactorTempC: 0.2,
+      pressureBar: 0.02,
+      feedFlowLMin: 0.5,
+      coolantFlowLMin: 0.5,
+    },
+    /** Deviation beyond this fraction of the band width is critical. */
+    criticalBandFraction: 0.5,
+    /** Fractional change from design before a flow counts as changed. */
+    flowTolerance: 0.07,
+    /** UA shortfall against a clean jacket before it counts as degraded. */
+    uaLossTolerance: 0.05,
+    /** Heat margin within ± this (kJ/min) counts as balanced. */
+    heatMarginToleranceKJMin: 500,
+    /** Allowed gap between measured and temperature-implied pressure. */
+    pressureToleranceBar: 0.1,
+  },
 } as const;
 
 export type PlantConfig = typeof PLANT_CONFIG;

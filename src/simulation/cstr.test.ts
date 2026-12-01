@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { uaFor } from "@/engineering/design-basis";
 import { coolingDuty, heatMargin, inferredUA } from "@/engineering/equations";
 import { PLANT_CONFIG } from "@/engineering/plant-config";
 import type { CauseId } from "@/schemas/claim";
 import { readingSchema, type Reading } from "@/schemas/reading";
-import { createSimulator, uaFor } from "./cstr";
+import { createSimulator } from "./cstr";
 
 const { normalBands, design, reactor } = PLANT_CONFIG;
 const SAMPLES_PER_MIN = 6;

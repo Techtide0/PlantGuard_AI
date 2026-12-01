@@ -7,11 +7,11 @@
  * The jacket is quasi-steady: heat through the wall, UA·(T − T_c), equals heat
  * carried away by the coolant, with T_c the mean of coolant inlet and outlet.
  */
+import { DESIGN_CONCENTRATION_MOL_L, uaFor } from "@/engineering/design-basis";
 import {
   coolantCapacityRate,
   feedSensibleHeat,
   heatGenerated,
-  rateConstantPerMin,
   reactionRate,
   vapourPressureBar,
 } from "@/engineering/equations";
@@ -21,39 +21,13 @@ import type { Reading } from "@/schemas/reading";
 import { FAULTS, type Disturbance } from "./faults";
 import { createGaussian } from "./noise";
 
-const { reactor, reaction, coolant, design } = PLANT_CONFIG;
+const { reactor, reaction, design } = PLANT_CONFIG;
 
 const SUBSTEP_SEC = 1;
 
 export interface ReactorState {
   tempC: number;
   concentrationMolL: number;
-}
-
-/** Concentration that holds steady at the design temperature and feed. */
-function designConcentration(): number {
-  const residenceMin = reactor.volumeL / design.feedFlowLMin;
-  return (
-    reaction.feedConcentrationMolL /
-    (1 + rateConstantPerMin(design.reactorTempC) * residenceMin)
-  );
-}
-
-/** Clean-jacket UA at design flow, chosen so the design point is a steady state. */
-function designUA(): number {
-  const duty =
-    heatGenerated(design.reactorTempC, designConcentration()) -
-    feedSensibleHeat(design.feedFlowLMin, design.feedTempC, design.reactorTempC);
-  const capacity = coolantCapacityRate(design.coolantFlowLMin);
-  const jacketMeanC = design.coolantInTempC + duty / (2 * capacity);
-  return duty / (design.reactorTempC - jacketMeanC);
-}
-
-const DESIGN_UA = designUA();
-
-export function uaFor(coolantFlowLMin: number, fouling: number): number {
-  const flowRatio = coolantFlowLMin / design.coolantFlowLMin;
-  return DESIGN_UA * flowRatio ** coolant.uaFlowExponent * (1 - fouling);
 }
 
 /** Cooling duty (kJ/min) and coolant outlet temperature for a reactor temperature. */
@@ -130,7 +104,7 @@ export function createSimulator({ seed = 1, noise = 1, sampleSec = 10 }: Simulat
   let t = 0;
   let state: ReactorState = {
     tempC: design.reactorTempC,
-    concentrationMolL: designConcentration(),
+    concentrationMolL: DESIGN_CONCENTRATION_MOL_L,
   };
 
   function disturbanceAt(timeSec: number): Disturbance {
