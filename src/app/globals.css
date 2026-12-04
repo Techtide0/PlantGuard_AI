@@ -1,26 +1,122 @@
 @import "tailwindcss";
 
+/*
+ * Colour tokens. Series colours are the validated categorical slots 1 and 2.
+ * Status colours always ship with an icon and a label, never colour alone.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  color-scheme: light;
+  --page: #f6f7f9;
+  --surface: #ffffff;
+  --ink: #111827;
+  --ink-2: #6b7280;
+  --grid: #eceef2;
+  --axis: #cbd0d8;
+  --border: #e4e7ec;
+  --band: #e3eefc;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --accent: #1d4ed8;
+  --accent-bg: #e8efff;
+  --accent-solid: #1d4ed8;
+  --good: #15803d;
+  --good-bg: #e7f6ec;
+  --warn: #92400e;
+  --warn-bg: #fef6dc;
+  --warn-edge: #f5d98a;
+  --critical: #b91c1c;
+  --critical-bg: #fde8e8;
+  --critical-edge: #f3bcbc;
+  --navy: #0f172a;
+  --navy-ink: #ffffff;
+  --on-accent: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #161616;
+    --ink: #ececec;
+    --ink-2: #9a9a9a;
+    --grid: #2a2a2a;
+    --axis: #474747;
+    --border: rgba(255, 255, 255, 0.1);
+    --band: #1d2733;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --accent: #6ea8ff;
+    --accent-bg: rgba(79, 143, 247, 0.16);
+    --accent-solid: #2f6fe0;
+    --good: #53c556;
+    --good-bg: rgba(10, 172, 35, 0.16);
+    --warn: #fbb315;
+    --warn-bg: rgba(251, 179, 21, 0.12);
+    --warn-edge: rgba(251, 179, 21, 0.35);
+    --critical: #f0787a;
+    --critical-bg: rgba(220, 60, 61, 0.16);
+    --critical-edge: rgba(220, 60, 61, 0.4);
+    --navy: #ececec;
+    --navy-ink: #0b0b0b;
+    --on-accent: #ffffff;
   }
 }
 
+@theme inline {
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-grid: var(--grid);
+  --color-edge: var(--border);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-accent: var(--accent);
+  --color-accent-bg: var(--accent-bg);
+  --color-accent-solid: var(--accent-solid);
+  --color-good: var(--good);
+  --color-good-bg: var(--good-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-edge: var(--warn-edge);
+  --color-critical: var(--critical);
+  --color-critical-bg: var(--critical-bg);
+  --color-critical-edge: var(--critical-edge);
+  --color-navy: var(--navy);
+  --color-navy-ink: var(--navy-ink);
+  --color-on-accent: var(--on-accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+button:focus-visible,
+a:focus-visible,
+summary:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .evidence-preview-hidden {
+    display: table-row !important;
+  }
+}
+
+.evidence-preview-hidden {
+  display: none;
 }

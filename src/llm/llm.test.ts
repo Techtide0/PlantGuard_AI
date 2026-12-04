@@ -26,9 +26,17 @@ describe("gemini client", () => {
     const [url, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).not.toContain(KEY);
     expect((init.headers as Record<string, string>)["x-goog-api-key"]).toBe(KEY);
-    expect(JSON.parse(init.body as string).generationConfig.responseMimeType).toBe(
-      "application/json",
-    );
+    const config = JSON.parse(init.body as string).generationConfig;
+    expect(config.responseMimeType).toBe("application/json");
+    expect(config.thinkingConfig).toEqual({ thinkingLevel: "minimal" });
+  });
+
+  it("omits the thinking setting when asked", async () => {
+    const fetchImpl = vi.fn(async () => ok({}));
+    const client = createGeminiClient({ apiKey: KEY, fetchImpl, cache: new Map(), thinkingLevel: null });
+    await client.generateJson(request);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(init.body as string).generationConfig.thinkingConfig).toBeUndefined();
   });
 
   it("serves a repeated request from the cache", async () => {
@@ -38,6 +46,77 @@ describe("gemini client", () => {
     await client.generateJson(request);
     await client.generateJson({ ...request, prompt: "different" });
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries once when Google is overloaded", async () => {
+    const first = new Response("{}", { status: 503 });
+    const firstCancel = vi.spyOn(first.body!, "cancel");
+    const final = ok({ a: 1 });
+    const finalCancel = vi.spyOn(final.body!, "cancel");
+    const fetchImpl = vi
+      .fn()
+      .mockResolvedValueOnce(first)
+      .mockResolvedValueOnce(final);
+    const client = createGeminiClient({ apiKey: KEY, fetchImpl, cache: new Map(), retryDelayMs: 0 });
+    expect(await client.generateJson(request)).toEqual({ a: 1 });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+    expect(firstCancel).toHaveBeenCalledOnce();
+    expect(finalCancel).not.toHaveBeenCalled();
+  });
+
+  it("preserves the configured delay before retrying", async () => {
+    vi.useFakeTimers();
+    try {
+      const fetchImpl = vi
+        .fn()
+        .mockResolvedValueOnce(new Response("{}", { status: 503 }))
+        .mockResolvedValueOnce(ok({ a: 1 }));
+      const client = createGeminiClient({
+        apiKey: KEY,
+        fetchImpl,
+        cache: new Map(),
+        retryDelayMs: 1000,
+      });
+      const pending = client.generateJson(request);
+
+      await vi.advanceTimersByTimeAsync(999);
+      expect(fetchImpl).toHaveBeenCalledOnce();
+      await vi.advanceTimersByTimeAsync(1);
+
+      await expect(pending).resolves.toEqual({ a: 1 });
+      expect(fetchImpl).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("cancels the retry wait when the request is aborted", async () => {
+    const fetchImpl = vi.fn(async () => new Response("{}", { status: 503 }));
+    const client = createGeminiClient({
+      apiKey: KEY,
+      fetchImpl,
+      cache: new Map(),
+      retryDelayMs: 60_000,
+    });
+    const controller = new AbortController();
+    const pending = client.generateJson({ ...request, signal: controller.signal });
+
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalledOnce());
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+    expect(fetchImpl).toHaveBeenCalledOnce();
+  });
+
+  it("gives up after one retry, and does not retry a rate limit", async () => {
+    const overloaded = vi.fn(async () => new Response("{}", { status: 503 }));
+    const limited = vi.fn(async () => new Response("{}", { status: 429 }));
+    const make = (fetchImpl: typeof fetch) =>
+      createGeminiClient({ apiKey: KEY, fetchImpl, cache: new Map(), retryDelayMs: 0 });
+    await expect(make(overloaded).generateJson(request)).rejects.toThrow("503");
+    await expect(make(limited).generateJson(request)).rejects.toThrow("429");
+    expect(overloaded).toHaveBeenCalledTimes(2);
+    expect(limited).toHaveBeenCalledTimes(1);
   });
 
   it("reports rate limits without leaking the key", async () => {

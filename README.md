@@ -4,7 +4,7 @@ A simulated chemical reactor with injectable faults, investigated by a team of A
 
 > Decision support and simulation only. PlantGuard never controls equipment. All data and operating limits are synthetic.
 
-**Status:** the investigation pipeline runs end to end, with Gemini for diagnosis and review when `GEMINI_API_KEY` is set, and rule-based fallback otherwise. API routes and UI are not built yet.
+**Status:** the investigation pipeline runs end to end, with Gemini for diagnosis and review when `GEMINI_API_KEY` is set, and rule-based fallback otherwise. The live dashboard, streaming API and report page are in place. Incident history (Supabase) is not built.
 
 ## Run
 
@@ -23,6 +23,9 @@ npm run dev
 | `src/simulation/` | Jacketed CSTR, fault scenarios, seeded sensor noise |
 | `src/agents/` | Monitoring, Engineering, Knowledge, Diagnosis (rule-based) and Verification (rules) |
 | `src/knowledge/` | Synthetic reference library |
+| `src/app/` | Dashboard (`/`), report page (`/report`) and the streaming `POST /api/investigate` route |
+| `src/components/` | Charts, stat tiles, agent trace and report view |
+| `src/lib/` | SSE helpers, request validation and the Markdown report export |
 | `src/llm/` | Gemini client (server side, cached), LLM diagnosis and LLM claim review |
 | `src/orchestration/` | Sequencing, timeouts, fallback, one retry loop and the trace |
 
@@ -51,7 +54,7 @@ The verifier recomputes all evidence from the raw readings and rejects a claim t
 
 When a model is available, it also reviews each rule-approved observation and cause for wording the evidence does not support. If that review fails, the rules' verdict stands and the trace marks verification degraded.
 
-Set `GEMINI_API_KEY` in `.env.local`. `GEMINI_MODEL` optionally overrides the default model.
+Set `GEMINI_API_KEY` in `.env.local`. `GEMINI_MODEL` optionally overrides the default model. Gemini runs with a minimal thinking level for speed; set `GEMINI_THINKING_LEVEL` to another level, or `off` for a model that does not support the setting.
 
 ## Model
 

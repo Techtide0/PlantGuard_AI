@@ -147,6 +147,7 @@ export async function investigate(
     id: crypto.randomUUID(),
     createdAt: new Date().toISOString(),
     degraded: tracer.trace.some((r) => r.status !== "ok"),
+    window: { fromT: windowSummary.fromT, toT: now },
     disclaimer: REPORT_DISCLAIMER,
     timeline: [
       ...monitoring.alerts.map((a) => ({

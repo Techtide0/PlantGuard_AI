@@ -150,6 +150,8 @@ export function createSimulator({ seed = 1, noise = 1, sampleSec = 10 }: Simulat
       faults.clear();
     },
     activeFaults: () => [...faults.keys()],
+    /** When each active fault began, in simulated seconds. */
+    faultOnsets: () => [...faults.entries()].map(([id, since]) => ({ id, since })),
     read,
     /** Advances the plant and returns one reading per sample interval. */
     advance(samples: number): Reading[] {

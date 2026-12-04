@@ -143,6 +143,19 @@ describe("retry loop", () => {
     expect(report.observations.map((observation) => observation.id)).toContain("original-window");
     expect(report.evidence.find((item) => item.id === "reading.feedFlowLMin")!.value).toBe(originalFlow);
   });
+
+  it("keeps the snapshot start time if the caller mutates readings during diagnosis", async () => {
+    const mutableReadings = [...readings];
+    const originalStart = mutableReadings[0].t;
+    const report = await investigate(mutableReadings, {
+      diagnose: async () => {
+        mutableReadings[0].t += 10_000;
+        return { claims: [] };
+      },
+    });
+
+    expect(report.window.fromT).toBe(originalStart);
+  });
 });
 
 describe("fallback mode", () => {

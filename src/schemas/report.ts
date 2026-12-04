@@ -26,6 +26,8 @@ export const incidentReportSchema = z
     id: z.string().min(1),
     createdAt: z.iso.datetime(),
     degraded: z.boolean(),
+    /** The readings the investigation used, in simulated seconds. */
+    window: z.strictObject({ fromT: z.number().nonnegative(), toT: z.number().nonnegative() }),
     disclaimer: z.literal(REPORT_DISCLAIMER),
     timeline: z.array(timelineEntrySchema),
     alerts: z.array(alertSchema),

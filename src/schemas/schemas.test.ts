@@ -13,6 +13,7 @@ const report = (evidenceIds: string[]) => ({
   id: "r1",
   createdAt: "2026-12-01T00:00:00Z",
   degraded: false,
+  window: { fromT: 0, toT: 900 },
   disclaimer: REPORT_DISCLAIMER,
   timeline: [],
   alerts: [],

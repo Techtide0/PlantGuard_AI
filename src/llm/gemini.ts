@@ -7,6 +7,8 @@ import { createHash } from "node:crypto";
 export const DEFAULT_MODEL = "gemini-3.5-flash-lite";
 const ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models";
 const CACHE_TTL_MS = 10 * 60 * 1000;
+/** A 503 means Google is briefly overloaded, so it is worth one more try. */
+const RETRY_DELAY_MS = 1000;
 
 export interface JsonRequest {
   system: string;
@@ -26,6 +28,12 @@ export interface GeminiOptions {
   fetchImpl?: typeof fetch;
   /** Responses by request hash. Shared by default, to spare the free-tier quota. */
   cache?: Map<string, { at: number; value: unknown }>;
+  retryDelayMs?: number;
+  /**
+   * How much the model thinks before answering. These tasks follow rules, so
+   * "minimal" is several times faster with the same output. Use null to omit it.
+   */
+  thinkingLevel?: string | null;
 }
 
 const sharedCache = new Map<string, { at: number; value: unknown }>();
@@ -35,31 +43,61 @@ export function createGeminiClient({
   model = DEFAULT_MODEL,
   fetchImpl = fetch,
   cache = sharedCache,
+  retryDelayMs = RETRY_DELAY_MS,
+  thinkingLevel = "minimal",
 }: GeminiOptions): GeminiClient {
   const scrub = (text: string) => text.split(apiKey).join("[key]");
 
   return {
     async generateJson({ system, prompt, schema, signal }) {
       const hash = createHash("sha256")
-        .update(JSON.stringify([model, system, prompt, schema]))
+        .update(JSON.stringify([model, thinkingLevel, system, prompt, schema]))
         .digest("hex");
       const hit = cache.get(hash);
       if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.value;
 
-      const response = await fetchImpl(`${ENDPOINT}/${model}:generateContent`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
-        signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: {
-            temperature: 0,
-            responseMimeType: "application/json",
-            responseJsonSchema: schema,
-          },
-        }),
-      });
+      const send = () =>
+        fetchImpl(`${ENDPOINT}/${model}:generateContent`, {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-goog-api-key": apiKey },
+          signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: system }] },
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: {
+              temperature: 0,
+              responseMimeType: "application/json",
+              responseJsonSchema: schema,
+              ...(thinkingLevel ? { thinkingConfig: { thinkingLevel } } : {}),
+            },
+          }),
+        });
+
+      const waitForRetry = () =>
+        new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            signal?.removeEventListener("abort", onAbort);
+            resolve();
+          }, retryDelayMs);
+          const onAbort = () => {
+            clearTimeout(timer);
+            signal?.removeEventListener("abort", onAbort);
+            reject(signal?.reason ?? new DOMException("Aborted", "AbortError"));
+          };
+
+          if (signal?.aborted) {
+            onAbort();
+            return;
+          }
+          signal?.addEventListener("abort", onAbort, { once: true });
+        });
+
+      let response = await send();
+      if (response.status === 503) {
+        await response.body?.cancel();
+        await waitForRetry();
+        response = await send();
+      }
 
       const body = (await response.json().catch(() => null)) as {
         error?: { message?: string };
@@ -91,5 +129,11 @@ export function createGeminiClient({
 export function geminiFromEnv(): GeminiClient | undefined {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) return undefined;
-  return createGeminiClient({ apiKey, model: process.env.GEMINI_MODEL?.trim() || undefined });
+  const level = process.env.GEMINI_THINKING_LEVEL?.trim();
+  return createGeminiClient({
+    apiKey,
+    model: process.env.GEMINI_MODEL?.trim() || undefined,
+    // GEMINI_THINKING_LEVEL=off omits the setting, for models that do not support it.
+    thinkingLevel: level === "off" ? null : level || undefined,
+  });
 }
