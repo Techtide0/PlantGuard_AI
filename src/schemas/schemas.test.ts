@@ -16,6 +16,7 @@ const report = (evidenceIds: string[]) => ({
   disclaimer: REPORT_DISCLAIMER,
   timeline: [],
   alerts: [],
+  observations: [],
   evidence: [{ id: "e1", kind: "reading", label: "Coolant flow", value: 45 }],
   rankedCauses: [
     { causeId: "cooling_pump_degradation", score: 0.9, claims: [{ ...claim, evidenceIds }] },

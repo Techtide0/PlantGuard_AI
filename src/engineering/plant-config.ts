@@ -65,6 +65,10 @@ export const PLANT_CONFIG = {
     heatMarginToleranceKJMin: 500,
     /** Allowed gap between measured and temperature-implied pressure. */
     pressureToleranceBar: 0.1,
+    /** A fault signature scoring at least this is a plausible cause. */
+    plausibleScore: 0.7,
+    /** Relative error the verifier allows on a quoted number, beyond rounding. */
+    valueTolerance: 0.005,
   },
 } as const;
 

@@ -4,7 +4,7 @@ A simulated chemical reactor with injectable faults, investigated by a team of A
 
 > Decision support and simulation only. PlantGuard never controls equipment. All data and operating limits are synthetic.
 
-**Status:** schemas, simulator, shared physics and the Monitoring and Engineering agents are in place. The other agents, orchestration and UI are not built yet.
+**Status:** the investigation pipeline runs end to end, with Gemini for diagnosis and review when `GEMINI_API_KEY` is set, and rule-based fallback otherwise. API routes and UI are not built yet.
 
 ## Run
 
@@ -19,9 +19,39 @@ npm run dev
 | Folder | Contents |
 |---|---|
 | `src/schemas/` | Zod contracts: readings, alerts, evidence, claims, agent results, incident report |
-| `src/engineering/` | Plant config (synthetic), physics equations, design-point values, window statistics |
+| `src/engineering/` | Plant config (synthetic), physics equations, design-point values, window statistics, fault-signature scoring |
 | `src/simulation/` | Jacketed CSTR, fault scenarios, seeded sensor noise |
-| `src/agents/` | Monitoring (alerts against normal bands) and Engineering (heat balance and plant state), both code only |
+| `src/agents/` | Monitoring, Engineering, Knowledge, Diagnosis (rule-based) and Verification (rules) |
+| `src/knowledge/` | Synthetic reference library |
+| `src/llm/` | Gemini client (server side, cached), LLM diagnosis and LLM claim review |
+| `src/orchestration/` | Sequencing, timeouts, fallback, one retry loop and the trace |
+
+## Pipeline
+
+```mermaid
+flowchart LR
+  R[Sensor readings] --> M[Monitoring]
+  M --> E[Engineering]
+  E --> S[Fault scoring]
+  S --> K[Knowledge]
+  K --> D[Diagnosis]
+  D --> V[Verification]
+  V -- rejected claims, one retry --> D
+  V --> P[Incident report]
+```
+
+## Verification rules
+
+The verifier recomputes all evidence from the raw readings and rejects a claim that:
+
+- cites no evidence, or evidence that does not exist
+- quotes a number that matches no cited value (within rounding or 0.5%)
+- names or recommends action on a cause its fault signature rules out
+- recommends an action that is not worded exactly as in a cited reference
+
+When a model is available, it also reviews each rule-approved observation and cause for wording the evidence does not support. If that review fails, the rules' verdict stands and the trace marks verification degraded.
+
+Set `GEMINI_API_KEY` in `.env.local`. `GEMINI_MODEL` optionally overrides the default model.
 
 ## Model
 

@@ -95,7 +95,7 @@ export function runEngineering(readings: Reading[]): EngineeringOutput {
     "Coolant flow change from design",
     percentChange(current("coolantFlowLMin"), design.coolantFlowLMin),
     "%",
-    `(F_c − ${design.coolantFlowLMin}) / ${design.coolantFlowLMin}`,
+    `(F_c − ${design.coolantFlowLMin}) / ${design.coolantFlowLMin} × 100`,
     [reading("coolantFlowLMin")],
   );
   const feedChange = calculate(

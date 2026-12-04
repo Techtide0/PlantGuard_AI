@@ -38,6 +38,7 @@ export const rejectionReasonSchema = z.strictObject({
     "value_mismatch",
     "unsupported_action",
     "contradicted_by_evidence",
+    "text_not_supported",
   ]),
   detail: z.string().min(1),
 });
