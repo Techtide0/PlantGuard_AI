@@ -18,6 +18,7 @@ import {
   SearchIcon,
   ShieldIcon,
 } from "./icons";
+import { HistoryPanel } from "./history-panel";
 import { ReportSummaryCard } from "./report-summary-card";
 import { StatTiles } from "./stat-tiles";
 import { TimeChart } from "./time-chart";
@@ -303,6 +304,7 @@ export function Dashboard() {
               The incident report appears here once the investigation finishes.
             </section>
           )}
+          <HistoryPanel refreshKey={investigation.report?.id ?? null} />
         </aside>
       </main>
     </div>

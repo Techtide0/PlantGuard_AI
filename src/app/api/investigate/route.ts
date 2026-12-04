@@ -1,12 +1,31 @@
+import { historyFromEnv } from "@/lib/history/store";
 import { investigateRequestSchema } from "@/lib/investigate-request";
 import { modelBudget } from "@/lib/model-budget";
 import { encodeEvent } from "@/lib/sse";
 import { llmAgentsFromEnv } from "@/llm";
 import { investigate } from "@/orchestration/orchestrator";
+import type { IncidentReport } from "@/schemas/report";
 
 // Four 12s step budgets leave 12s of the 60s route limit for tracing and delivery.
 export const maxDuration = 60;
 const STEP_TIMEOUT_MS = 12_000;
+/** History is optional, so a slow database must not hold the report back for long. */
+const SAVE_TIMEOUT_MS = 3_000;
+
+async function saveToHistory(report: IncidentReport) {
+  const history = historyFromEnv();
+  if (!history) return;
+  try {
+    await Promise.race([
+      history.save(report),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new Error("timed out")), SAVE_TIMEOUT_MS),
+      ),
+    ]);
+  } catch (error) {
+    console.error("Saving the report to history failed:", error);
+  }
+}
 
 export async function POST(request: Request) {
   const parsed = investigateRequestSchema.safeParse(await request.json().catch(() => null));
@@ -42,6 +61,8 @@ export async function POST(request: Request) {
           timeoutMs: STEP_TIMEOUT_MS,
           onTrace: (step) => send("trace", step),
         });
+        // Saved first, so the dashboard's history list already includes this report.
+        await saveToHistory(report);
         send("report", report);
       } catch (error) {
         console.error("Investigation failed:", error);

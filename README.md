@@ -61,6 +61,7 @@ flowchart LR
 | A model step exceeds its timeout (12 s) | Aborted, rule-based fallback |
 | The model returns invalid or truncated JSON | Zod rejects it, rule-based fallback |
 | The model review fails | The rules' verdict stands, and the report says the model review was skipped |
+| Supabase is down, slow (3 s) or not configured | The investigation and report are unaffected. The history list is hidden or shows "unavailable" |
 | A visitor exceeds the model budget (6 runs a minute, 4 at once) | The investigation runs on rules alone and says why. It is not refused |
 | Identical request within 10 minutes | Served from a response cache, sparing the free-tier quota |
 | Invalid request body | HTTP 400 |
@@ -105,6 +106,7 @@ Inject a fault, click **Investigate**, open the full report. Without a key the p
 | Variable | Purpose |
 |---|---|
 | `GEMINI_API_KEY` | Server-side Gemini key ([get one](https://aistudio.google.com/apikey)) |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Optional incident history. Run [supabase/schema.sql](supabase/schema.sql) once. Server-side only |
 | `GEMINI_MODEL` | Optional. Defaults to `gemini-3.5-flash-lite` |
 | `GEMINI_THINKING_LEVEL` | Optional. Defaults to `minimal` (fastest). `off` for a model without the setting |
 
@@ -130,14 +132,15 @@ The simulator, the calculations, the schemas, every verifier rule, the retry loo
 | `src/llm/` | Gemini client, LLM diagnosis and LLM claim review |
 | `src/orchestration/` | Sequencing, timeouts, fallback, retry loop, trace |
 | `src/app/` | Dashboard (`/`), report page (`/report`), streaming `POST /api/investigate` |
-| `src/components/`, `src/lib/` | Charts, trace and report views; SSE, request validation, report export, model budget |
+| `src/components/`, `src/lib/` | Charts, trace, report and history views; SSE, request validation, report export, model budget, Supabase history |
+| `supabase/` | The one-table schema for incident history |
 
 ## Limits
 
 - Synthetic plant and library only. There is no real equipment, historian or procedure.
 - Only three faults are modelled. Sensor faults are not diagnosed, and the report says so.
 - The rule checks are exact; the model review is a judgement and can be wrong either way.
-- No persistence: the last report is kept in the browser only. Incident history (for example in Supabase) is the natural next step.
+- History is one shared list for all visitors: there is no login. It keeps the newest 200 reports.
 - Built for one plant. Multi-plant support, authentication and real equipment integration are out of scope.
 
 ![Incident report](docs/report.png)
