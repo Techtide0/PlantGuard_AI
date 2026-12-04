@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { investigate } from "@/orchestration/orchestrator";
 import { createSimulator } from "@/simulation/cstr";
 import { investigateRequestSchema } from "./investigate-request";
+import { createModelBudget } from "./model-budget";
 import { reportToMarkdown } from "./report-markdown";
 import { encodeEvent, parseEvents } from "./sse";
 
@@ -69,5 +70,37 @@ describe("markdown report", () => {
     ]) {
       expect(markdown).toContain(heading);
     }
+  });
+});
+
+describe("model budget", () => {
+  const options = { perVisitor: 2, windowMs: 1000, concurrent: 2 };
+
+  it("limits one visitor within the window, then lets them back in", () => {
+    const budget = createModelBudget({ ...options, concurrent: 10 });
+    expect(budget.acquire("a", 0).granted).toBe(true);
+    expect(budget.acquire("a", 100).granted).toBe(true);
+    expect(budget.acquire("a", 200).granted).toBe(false);
+    expect(budget.acquire("b", 200).granted).toBe(true);
+    expect(budget.acquire("a", 1200).granted).toBe(true);
+  });
+
+  it("limits concurrent runs across visitors, and frees a slot on release", () => {
+    const budget = createModelBudget(options);
+    const a = budget.acquire("a", 0);
+    budget.acquire("b", 0);
+    expect(budget.acquire("c", 0).granted).toBe(false);
+    if (a.granted) a.release();
+    expect(budget.acquire("c", 0).granted).toBe(true);
+  });
+
+  it("ignores a repeated release", () => {
+    const budget = createModelBudget({ ...options, concurrent: 1 });
+    const grant = budget.acquire("a", 0);
+    if (!grant.granted) throw new Error("expected a grant");
+    grant.release();
+    grant.release();
+    expect(budget.acquire("b", 0).granted).toBe(true);
+    expect(budget.acquire("c", 0).granted).toBe(false);
   });
 });

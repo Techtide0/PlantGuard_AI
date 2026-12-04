@@ -27,7 +27,12 @@ export const incidentReportSchema = z
     createdAt: z.iso.datetime(),
     degraded: z.boolean(),
     /** The readings the investigation used, in simulated seconds. */
-    window: z.strictObject({ fromT: z.number().nonnegative(), toT: z.number().nonnegative() }),
+    window: z
+      .strictObject({ fromT: z.number().nonnegative(), toT: z.number().nonnegative() })
+      .refine((window) => window.toT >= window.fromT, {
+        path: ["toT"],
+        message: "Window end must not precede its start.",
+      }),
     disclaimer: z.literal(REPORT_DISCLAIMER),
     timeline: z.array(timelineEntrySchema),
     alerts: z.array(alertSchema),

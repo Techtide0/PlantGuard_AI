@@ -19,9 +19,11 @@ function describeFallback(step: AgentResult): string {
     ? ` after Gemini returned HTTP ${http[1]}`
     : /Timed out/i.test(note)
       ? " after the model timed out"
-      : /No language model/i.test(note)
-        ? " because no language model is configured"
-        : "";
+      : /request limit/i.test(note)
+        ? " because the model request limit was reached"
+        : /No language model/i.test(note)
+          ? " because no language model is configured"
+          : "";
   return `The ${label} agent ${what}${why}.`;
 }
 

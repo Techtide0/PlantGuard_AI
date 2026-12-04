@@ -1,4 +1,5 @@
 import { investigateRequestSchema } from "@/lib/investigate-request";
+import { modelBudget } from "@/lib/model-budget";
 import { encodeEvent } from "@/lib/sse";
 import { llmAgentsFromEnv } from "@/llm";
 import { investigate } from "@/orchestration/orchestrator";
@@ -15,6 +16,14 @@ export async function POST(request: Request) {
   const { readings } = parsed.data;
   const encoder = new TextEncoder();
 
+  // Model calls draw on a shared quota. Over budget, the investigation still
+  // runs on rules alone and the report says so, rather than being refused.
+  const llm = llmAgentsFromEnv();
+  const visitor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  modelBudget.prune();
+  const grant = llm.diagnose ? modelBudget.acquire(visitor) : null;
+  const useModel = grant?.granted === true;
+
   const stream = new ReadableStream({
     async start(controller) {
       const send = (event: string, data: unknown) => {
@@ -26,7 +35,10 @@ export async function POST(request: Request) {
       };
       try {
         const report = await investigate(readings, {
-          ...llmAgentsFromEnv(),
+          ...(useModel ? llm : {}),
+          noModelNote: llm.diagnose && !useModel
+            ? "Model request limit reached; rule-based diagnosis used."
+            : undefined,
           timeoutMs: STEP_TIMEOUT_MS,
           onTrace: (step) => send("trace", step),
         });
@@ -37,6 +49,7 @@ export async function POST(request: Request) {
           message: error instanceof Error ? error.message : "Investigation failed",
         });
       } finally {
+        if (grant?.granted) grant.release();
         try {
           controller.close();
         } catch {

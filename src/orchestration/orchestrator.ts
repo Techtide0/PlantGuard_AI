@@ -29,6 +29,8 @@ export interface InvestigateOptions {
   diagnose?: Diagnoser;
   /** The language-model review of claims the rules accepted. Optional. */
   review?: Reviewer;
+  /** Why no model is in use, shown in the trace. Defaults to "none configured". */
+  noModelNote?: string;
   timeoutMs?: number;
   /** Called as each agent finishes, for live progress. */
   onTrace?: (result: AgentResult) => void;
@@ -36,7 +38,7 @@ export interface InvestigateOptions {
 
 export async function investigate(
   readings: Reading[],
-  { diagnose, review, timeoutMs = 20_000, onTrace }: InvestigateOptions = {},
+  { diagnose, review, noModelNote, timeoutMs = 20_000, onTrace }: InvestigateOptions = {},
 ): Promise<IncidentReport> {
   if (readings.length === 0) throw new Error("An investigation needs at least one reading");
   const windowReadings = readings.map((reading) => ({ ...reading }));
@@ -103,7 +105,7 @@ export async function investigate(
       fallback: diagnose ? () => runRuleDiagnosis({ ...input, feedback: undefined }) : undefined,
       degradedNote: diagnose
         ? undefined
-        : "No language model configured; rule-based diagnosis used.",
+        : (noModelNote ?? "No language model configured; rule-based diagnosis used."),
     });
 
   const verify = (claims: Claim[], attempt: 1 | 2) => {

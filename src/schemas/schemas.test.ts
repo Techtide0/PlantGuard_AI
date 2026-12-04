@@ -44,6 +44,17 @@ describe("incident report", () => {
     expect(incidentReportSchema.safeParse(report(["e1"])).success).toBe(true);
   });
 
+  it("accepts equal window endpoints and rejects reversed endpoints", () => {
+    expect(incidentReportSchema.safeParse({
+      ...report(["e1"]),
+      window: { fromT: 900, toT: 900 },
+    }).success).toBe(true);
+    expect(incidentReportSchema.safeParse({
+      ...report(["e1"]),
+      window: { fromT: 901, toT: 900 },
+    }).success).toBe(false);
+  });
+
   it.each([[[]], [["missing"]]])("refuses accepted claims with evidence %j", (ids) => {
     expect(incidentReportSchema.safeParse(report(ids)).success).toBe(false);
   });

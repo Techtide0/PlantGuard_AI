@@ -6,12 +6,13 @@ import { ArrowLeftIcon, DownloadIcon, PrinterIcon } from "@/components/icons";
 import { ReportView } from "@/components/report-view";
 import { LAST_REPORT_KEY } from "@/components/use-investigation";
 import { downloadJson, downloadMarkdown } from "@/lib/download";
+import { getReportSnapshot, subscribeToReport } from "@/lib/report-store";
 import { incidentReportSchema } from "@/schemas/report";
-
-const subscribe = () => () => {};
 
 /** The raw stored string. Reading is stable between renders, so it is a valid snapshot. */
 const readStored = () => {
+  const inMemory = getReportSnapshot();
+  if (inMemory !== null) return inMemory;
   try {
     return localStorage.getItem(LAST_REPORT_KEY);
   } catch {
@@ -23,7 +24,7 @@ const toolbarButton =
   "inline-flex items-center gap-2 rounded-md border border-edge bg-surface px-3 py-1.5 text-sm hover:bg-grid";
 
 export default function ReportPage() {
-  const stored = useSyncExternalStore(subscribe, readStored, () => null);
+  const stored = useSyncExternalStore(subscribeToReport, readStored, () => null);
 
   let report = null;
   if (stored) {

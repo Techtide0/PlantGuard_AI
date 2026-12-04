@@ -39,6 +39,15 @@ describe("summarizeReport", () => {
     expect(s.verifiedOf).toBe(s.verified);
   });
 
+  it("explains when the model request limit was reached", async () => {
+    const report = await investigate(readings, {
+      noModelNote: "Model request limit reached; rule-based diagnosis used.",
+    });
+    expect(summarizeReport(report).degradedText).toBe(
+      "The Diagnosis agent fell back to rule-based reasoning because the model request limit was reached. Every claim below was still verified.",
+    );
+  });
+
   it("says when the model review was skipped", async () => {
     const report = await investigate(readings, {
       review: async () => {
